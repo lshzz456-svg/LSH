@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d7680">
 <title>개인 홈페이지</title>
-<meta name="claude:search" content="에이전트 관리를 위한 개인 홈페이지 초안입니다. 상단 메뉴의 샘플1부터 샘플5까지 다섯 개 섹션이 한 페이지에 이어지며, 소개, 담당 에이전트 카드, 일정, 소식, 연락처로 구성됩니다. 메뉴 이름은 코드 상단 목록이나 화면의 편집 버튼으로 바꿀 수 있는 심플한 원페이지 사이트입니다.">
+<meta name="claude:search" content="에이전트 관리를 위한 개인 홈페이지 초안입니다. 상단 메뉴는 외부 공학용계산기·흙막이공법 계산서·AMIP 소개 링크와 샘플4, 샘플5 섹션으로 이루어지며, 소개, 담당 에이전트 카드, 일정, 소식, 연락처로 구성됩니다. 메뉴 이름은 코드 상단 목록이나 화면의 편집 버튼으로 바꿀 수 있는 심플한 원페이지 사이트입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -67,7 +67,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 <section class="band hero" id="m1"><div class="wrap">
  <div>
-  <span class="kick" data-k="m1"></span>
+  <span class="kick">에이전트 관리</span>
   <h1>에이전트와 함께 성장하는 관리자, 홍길동입니다</h1>
   <p>담당 에이전트의 활동과 일정을 한곳에서 확인하고, 필요한 소식과 연락처를 정리해 둔 개인 홈페이지입니다.</p>
   <div class="btns"><a class="btn p" href="#m2">담당 에이전트 보기</a><a class="btn" href="#m5">연락하기</a></div>
@@ -90,7 +90,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag.w{background:color-mix(in srgb,var(--claret) 14%,transparent);color:var(--claret)}
 </style>
 <section class="band" id="m2"><div class="wrap">
- <h2 class="sec-t" data-k="m2"></h2><p class="sec-s">현재 담당 중인 에이전트입니다.</p>
+ <h2 class="sec-t">담당 에이전트</h2><p class="sec-s">현재 담당 중인 에이전트입니다.</p>
  <div class="ag" id="agents"></div>
 </div></section>
 
@@ -102,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(max-width:600px){.sch li{grid-template-columns:80px minmax(0,1fr)}.sch time{font-size:18px}}
 </style>
 <section class="band" id="m3" style="background:var(--band)"><div class="wrap">
- <h2 class="sec-t" data-k="m3"></h2><p class="sec-s">다가오는 일정입니다.</p>
+ <h2 class="sec-t">일정</h2><p class="sec-s">다가오는 일정입니다.</p>
  <ul class="sch" id="sch"></ul>
 </div></section>
 
@@ -154,7 +154,8 @@ footer{padding:24px max(5vw,16px) calc(24px + env(safe-area-inset-bottom));text-
 <script>
 {
 /* ===== 메뉴 설정: 이름을 바꾸려면 여기만 수정 ===== */
-const MENUS=[{id:'m1',name:'샘플1'},{id:'m2',name:'샘플2'},{id:'m3',name:'샘플3'},{id:'m4',name:'샘플4'},{id:'m5',name:'샘플5'}];
+/* url이 있으면 해당 메뉴는 외부 링크로 새 창에서 열립니다 */
+const MENUS=[{id:'m1',name:'공학용계산기',url:'https://lsh-liard.vercel.app/cal'},{id:'m2',name:'흙막이공법 계산서',url:'https://lsh-liard.vercel.app/soil'},{id:'m3',name:'AMIP 소개',url:'https://lsh-liard.vercel.app/AMIP'},{id:'m4',name:'샘플4'},{id:'m5',name:'샘플5'}];
 /* 예시 데이터 */
 const AGENTS=[['김민준','서울','활동'],['이서연','경기','활동'],['박도윤','부산','신규'],['최지우','대구','활동'],['강수아','광주','활동'],['윤시우','대전','신규']];
 const SCHED=[['12.15','월간 실적 점검','온라인 회의 · 오후 2시'],['12.18','신규 에이전트 교육','본사 교육장 · 오전 10시'],['12.23','연말 간담회','본사 3층 · 오후 6시']];
@@ -170,7 +171,7 @@ document.getElementById('news').innerHTML=NEWS.map(n=>`<article class="card"><ti
 
 const menu=document.getElementById('menu');
 function render(){
- menu.innerHTML=MENUS.map(m=>`<a href="#${m.id}" data-id="${m.id}">${esc(label(m))}</a>`).join('');
+ menu.innerHTML=MENUS.map(m=>m.url?`<a href="${esc(m.url)}" target="_blank" rel="noopener" data-id="${m.id}">${esc(label(m))} ↗</a>`:`<a href="#${m.id}" data-id="${m.id}">${esc(label(m))}</a>`).join('');
  document.querySelectorAll('[data-k]').forEach(el=>{const m=MENUS.find(x=>x.id===el.dataset.k);el.textContent=label(m)});
  mark(cur);
 }
