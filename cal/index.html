@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공학용 계산기</title>
+<meta name="claude:search" content="손에 쥐는 실물 공학용 계산기처럼 생긴 웹 계산기. SHIFT·ALPHA 이중 기능 키, 2줄 LCD, 커서 편집과 계산 리플레이, 변수 저장(STO/RCL), 분수·도분초 표시, ENG 표기, DEG/RAD/GRA 모드를 버튼과 키보드로 씁니다. 은색 본체에 검은 기능키와 밝은 숫자키, 주황 SHIFT와 청록 ALPHA 키가 있는 scientific calculator입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 손에 익은 공구 같은 정확함
+   IDEA: 책상 위 실물 공학용 계산기 — 은색 알루미늄 본체, 2줄 도트 LCD, 키 위의 이중 기능 각인
+   PICTURE: 계산기 본체가 화면의 주인공
+   COLOUR/TYPE: 은색 #c7cace, 검은 키 #24262a, SHIFT 주황 #ff7a1a, ALPHA 청록 #19a7b5 / VT323(LCD) + IBM Plex Sans KR
+   LAYOUT: 계산기 가운데-왼쪽, 사용법·기록 패널 오른쪽, 900px 아래에서 세로로 */
+:root{color-scheme:light dark;--bg:light-dark(#e6e4df,#121314);--ink:light-dark(#17181a,#ecebe8);--mute:light-dark(#5b5e64,#9b9ea4);--card:light-dark(#fff,#1c1d20);--line:light-dark(#d5d2cb,#2d2f33);--sh:#ff7a1a;--al:#19a7b5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sh);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3.5vw,48px) max(4vw,12px);display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;justify-content:center}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.dev{margin:0 auto}}
+.dev{width:100%;max-width:430px;border-radius:30px 30px 44px 44px;padding:16px 16px 26px;background:linear-gradient(160deg,#dfe1e4,#c7cace 35%,#b3b7bc 70%,#c3c6ca);box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(0,0,0,.18) inset,0 30px 50px -22px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.2)}
+.bez{background:linear-gradient(180deg,#2a2d31,#1b1d20);border-radius:18px 18px 12px 12px;padding:12px 14px 16px}
+.brand{display:flex;justify-content:space-between;align-items:baseline;color:#cfd2d6;padding:0 2px 10px;font-size:13px}
+.brand b{font-weight:600;font-size:15px;color:#fff;letter-spacing:.02em}
+.brand i{font-style:normal;color:var(--sh)}
+.lcd{background:linear-gradient(180deg,#b9c4ae,#cdd6c2 30%,#c6cfba);border-radius:6px;padding:4px 10px 6px;color:#1a2216;font-family:VT323,ui-monospace,monospace;box-shadow:0 3px 6px rgba(0,0,0,.55) inset}
+.ind{display:flex;gap:7px;font-size:15px;line-height:1.1;height:17px;overflow:hidden}
+.ind span{opacity:.1}.ind span.on{opacity:.9}
+.l1{font-size:27px;line-height:1.15;white-space:nowrap;overflow:hidden;height:32px;position:relative}
+.cur{display:inline-block;width:0;position:relative}
+.cur::after{content:"";position:absolute;left:-1px;top:3px;width:2px;height:24px;background:#1a2216;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.l2{font-size:clamp(40px,11vw,54px);line-height:1;text-align:right;height:56px;white-space:nowrap;overflow:hidden}
+.l2 sup{font-size:.48em;vertical-align:.9em}
+.l2.msg{font-size:34px;line-height:56px}
+.top{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 7px;margin-top:16px}
+.cell{display:grid;grid-template-rows:16px auto}
+.lab{display:flex;justify-content:space-between;font-size:12px;line-height:16px;padding:0 1px;font-weight:600;white-space:nowrap}
+.lab .s{color:#c4520a}.lab .a{color:#0d7c87}
+.k{min-height:40px;border:0;border-radius:9px 9px 12px 12px;background:linear-gradient(180deg,#34373c,#202226);color:#f1f2f4;font-size:15px;cursor:pointer;box-shadow:0 3px 0 #0b0c0d,0 1px 0 #4d5157 inset;touch-action:manipulation;padding:0 2px;white-space:nowrap}
+.k:active,.k.dn{transform:translateY(2px);box-shadow:0 1px 0 #0b0c0d}
+.k.sh{background:linear-gradient(180deg,#ff8f3d,#e8650c);box-shadow:0 3px 0 #8a3a05;font-size:13px;font-weight:600}
+.k.al{background:linear-gradient(180deg,#2cc0cd,#138d99);box-shadow:0 3px 0 #0a535a;font-size:13px;font-weight:600}
+.k.ar{background:linear-gradient(180deg,#e9ebed,#c9ccd0);color:#222;box-shadow:0 3px 0 #82868c;font-size:17px}
+.k.on{outline:2px solid #fff;outline-offset:1px}
+.num{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 9px;margin-top:14px}
+.num .k{min-height:52px;font-size:22px;background:linear-gradient(180deg,#f3f3f1,#d6d6d2);color:#1b1c1e;box-shadow:0 3px 0 #85857f,0 1px 0 #fff inset;border-radius:10px 10px 14px 14px}
+.num .k.op{background:linear-gradient(180deg,#5a5e64,#40444a);color:#fff;box-shadow:0 3px 0 #18191b}
+.num .k.rd{background:linear-gradient(180deg,#f06a45,#cc4421);color:#fff;box-shadow:0 3px 0 #6d200c;font-size:18px;font-weight:600}
+.num .k.eq{background:linear-gradient(180deg,#ff8f3d,#e8650c);color:#fff;box-shadow:0 3px 0 #8a3a05}
+.num .k.sm{font-size:17px}
+</style>
+<main class="wrap">
+<section class="dev" aria-label="공학용 계산기">
+  <div class="bez">
+    <div class="brand"><b>KS-82<i>X</i></b><span>2줄 표시 · 공학용</span></div>
+    <div class="lcd" aria-live="polite">
+      <div class="ind"><span id="iS">S</span><span id="iA">A</span><span id="iM">M</span><span id="iSto">STO</span><span id="iRcl">RCL</span><span id="iHyp">hyp</span><span id="iAng">D</span><span id="iFmt">SCI</span><span id="iUp">▲</span><span id="iDn">▼</span></div>
+      <div class="l1" id="l1"></div>
+      <div class="l2" id="l2">0</div>
+    </div>
+  </div>
+  <div class="top" id="top"></div>
+  <div class="num" id="num"></div>
+</section>
+
+<style>
+.side{max-width:620px}
+h1{font-size:clamp(28px,3.4vw,40px);line-height:1.05;margin:4px 0 10px;font-weight:600;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 20px;max-width:60ch}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px clamp(14px,2.4vw,22px);margin-bottom:16px}
+.box h2{font-size:18px;margin:0 0 8px;font-weight:600}
+.box ul{margin:0;padding-left:1.1em}.box li{margin:4px 0}
+kbd{font:13px/1 "IBM Plex Sans KR",sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:2px 6px;background:var(--bg);white-space:nowrap}
+.shc{color:#c4520a;font-weight:600}.alc{color:#0d7c87;font-weight:600}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer;align-items:baseline}
+.hist li:hover{background:light-dark(#f4f2ee,#25262a)}
+.hist .e{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.hist .v{font-family:VT323,monospace;font-size:24px;white-space:nowrap}
+.empty{color:var(--mute);font-size:15px}
+.btn{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 14px;cursor:pointer;margin-top:10px}
+</style>
+<aside class="side">
+  <h1>버튼으로 누르는 공학용 계산기</h1>
+  <p class="lead">식을 끝까지 입력하고 <kbd>=</kbd>를 누르면 아래 줄에 결과가 나옵니다. 키 위의 <span class="shc">주황 글씨</span>는 SHIFT, <span class="alc">청록 글씨</span>는 ALPHA를 먼저 누른 뒤 쓰는 기능이에요.</p>
+  <div class="box">
+    <h2>자주 쓰는 조작</h2>
+    <ul>
+      <li><kbd>◀</kbd> <kbd>▶</kbd> 커서 이동·직전 식 고치기, <kbd>▲</kbd> <kbd>▼</kbd> 이전 계산 다시 보기</li>
+      <li><kbd>MODE</kbd> → 숫자: 1 DEG · 2 RAD · 3 GRA · 4 일반 · 5 지수 표기</li>
+      <li><span class="shc">STO</span> + 변수 키: 결과를 A–F, X, Y에 저장, <kbd>RCL</kbd> + 변수 키: 값 확인</li>
+      <li><kbd>S⇔D</kbd> 분수 ↔ 소수, <kbd>°'"</kbd> 결과를 도·분·초로, <kbd>ENG</kbd> 10³ 단위로 지수 이동</li>
+      <li><kbd>hyp</kbd> 다음 sin·cos·tan → 쌍곡선 함수, <kbd>M+</kbd> 결과를 메모리 M에 더하기</li>
+      <li>키보드: 숫자·<kbd>+ - * / ^ ( )</kbd>, <kbd>Enter</kbd> 계산, <kbd>Backspace</kbd> 삭제, <kbd>Esc</kbd> AC, 방향키</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>계산 기록</h2>
+    <ul class="hist" id="hist"></ul>
+    <button class="btn" id="clrH">기록 지우기</button>
+  </div>
+</aside>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* ---------- 저장 상태 ---------- */
+let P={ang:'D',fmt:'NORM',ans:0,mem:0,v:{A:0,B:0,C:0,D:0,E:0,F:0,X:0,Y:0},hist:[]};
+try{Object.assign(P,JSON.parse(localStorage.getItem('ks82')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('ks82',JSON.stringify(P))}catch(e){}};
+
+/* ---------- 토큰 ---------- */
+const T=(d,c)=>({d,c:c??` ${d} `});
+const TK={
+ sin:T('sin(',' sin( '),cos:T('cos(',' cos( '),tan:T('tan(',' tan( '),
+ asin:T('sin⁻¹(',' asin( '),acos:T('cos⁻¹(',' acos( '),atan:T('tan⁻¹(',' atan( '),
+ sinh:T('sinh(',' sinh( '),cosh:T('cosh(',' cosh( '),tanh:T('tanh(',' tanh( '),
+ asinh:T('sinh⁻¹(',' asinh( '),acosh:T('cosh⁻¹(',' acosh( '),atanh:T('tanh⁻¹(',' atanh( '),
+ sqrt:T('√(',' sqrt( '),cbrt:T('³√(',' cbrt( '),sq:T('²',' ^2 '),cube:T('³',' ^3 '),pow:T('^(',' ^( '),xrt:T('ˣ√(',' ¤( '),
+ log:T('log(',' log( '),tenx:T('10^(',' 10^( '),ln:T('ln(',' ln( '),ex:T('e^(',' e^( '),
+ inv:T('⁻¹',' ^(-1) '),fact:T('!',' ! '),ncr:T('nCr(',' ncr( '),npr:T('nPr(',' npr( '),pct:T('%',' % '),
+ neg:T('-',' - '),lp:T('(',' ( '),rp:T(')',' ) '),comma:T(',',' , '),mod:T('mod(',' mod( '),dms:T('°',' ° '),
+ pi:T('π',' pi '),e:T('e',' e '),logab:T('logₐ(',' logab( '),ran:T('Ran#',' ran '),ranint:T('RanInt(',' ranint( '),
+ abs:T('Abs(',' abs( '),mul:T('×',' * '),div:T('÷',' / '),add:T('+',' + '),sub:T('−',' - '),ans:T('Ans',' ans '),exp:T('ᴇ','`'),dot:T('.','.')
+};
+for(let i=0;i<10;i++)TK['d'+i]=T(String(i),String(i));
+const HYP={sin:'sinh',cos:'cosh',tan:'tanh',asin:'asinh',acos:'acosh',atan:'atanh'};
+const OPSTART=['mul','div','add','sub','sq','cube','pow','inv','fact','pct','xrt'];
+
+/* ---------- 계산 엔진 ---------- */
+const toR=x=>P.ang==='D'?x*Math.PI/180:P.ang==='G'?x*Math.PI/200:x;
+const fromR=x=>P.ang==='D'?x*180/Math.PI:P.ang==='G'?x*200/Math.PI:x;
+const snap=v=>Math.abs(v)<1e-12?0:v;
+function gamma(z){if(z<0.5)return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];z-=1;let x=c[0];for(let i=1;i<9;i++)x+=c[i]/(z+i);const t=z+7.5;return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x}
+const isInt=n=>Number.isInteger(n)&&n>=0;
+function fact(n){if(Number.isInteger(n)){if(n<0)return NaN;if(n>170)return Infinity;let r=1;for(let i=2;i<=n;i++)r*=i;return r}return gamma(n+1)}
+const F={
+ sin:x=>snap(Math.sin(toR(x))),cos:x=>snap(Math.cos(toR(x))),
+ tan:x=>{const d=toR(x)*180/Math.PI;if(Math.abs(((d%180)+180)%180-90)<1e-9)return NaN;return snap(Math.tan(toR(x)))},
+ asin:x=>fromR(Math.asin(x)),acos:x=>fromR(Math.acos(x)),atan:x=>fromR(Math.atan(x)),
+ sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,asinh:Math.asinh,acosh:Math.acosh,atanh:Math.atanh,
+ sqrt:Math.sqrt,cbrt:Math.cbrt,log:Math.log10,ln:Math.log,logab:(a,b)=>Math.log(b)/Math.log(a),abs:Math.abs,
+ ncr:(n,r)=>{if(!isInt(n)||!isInt(r))return NaN;if(r>n)return 0;r=Math.min(r,n-r);let v=1;for(let i=1;i<=r;i++)v=v*(n-r+i)/i;return Math.round(v)},
+ npr:(n,r)=>{if(!isInt(n)||!isInt(r))return NaN;if(r>n)return 0;let v=1;for(let i=0;i<r;i++)v*=n-i;return v},
+ mod:(a,b)=>((a%b)+b)%b,
+ ranint:(a,b)=>{a=Math.ceil(a);b=Math.floor(b);return a+Math.floor(Math.random()*(b-a+1))}
+};
+const xroot=(n,x)=>x<0&&Math.abs(n%2)===1?-Math.pow(-x,1/n):Math.pow(x,1/n);
+function tokenize(s){
+  const t=[];let i=0;
+  while(i<s.length){
+    const ch=s[i];if(ch===' '){i++;continue}
+    let m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);
+    if(m){t.push({k:'n',v:parseFloat(m[0])});i+=m[0].length;continue}
+    m=s.slice(i).match(/^[a-z][a-z0-9]*/);
+    if(m){t.push({k:'id',v:m[0]});i+=m[0].length;continue}
+    if(/[A-FMXY]/.test(ch)){t.push({k:'var',v:ch});i++;continue}
+    if('+-*/^()!%,°¤`'.includes(ch)){t.push({k:ch});i++;continue}
+    throw 'syn';
+  }
+  return t;
+}
+function parse(src){
+  const t=tokenize(src);let p=0;
+  const pk=()=>t[p]?t[p].k:null,eat=k=>{if(pk()!==k)throw 'syn';p++};
+  const expr=()=>{let v=term();while(pk()==='+'||pk()==='-'){const o=t[p++].k,r=term();v=o==='+'?v+r:v-r}return v};
+  const term=()=>{let v=unary();for(;;){const k=pk();if(k==='*'||k==='/'){p++;const r=unary();v=k==='*'?v*r:v/r}else if(k==='n'||k==='id'||k==='var'||k==='('){v*=unary()}else return v}};
+  const unary=()=>{if(pk()==='-'){p++;return -unary()}if(pk()==='+'){p++;return unary()}return power()};
+  const power=()=>{let b=postfix();
+    if(pk()==='^'){p++;return Math.pow(b,unary())}
+    if(pk()==='¤'){p++;return xroot(b,unary())}
+    return b};
+  const postfix=()=>{let v=primary();
+    for(;;){const k=pk();
+      if(k==='!'){p++;v=fact(v)}else if(k==='%'){p++;v/=100}
+      else if(k==='`'){p++;v*=10**unary()}
+      else if(k==='°'){p++;
+        if(pk()==='n'&&t[p+1]&&t[p+1].k==='°'){v+=Math.sign(v||1)*t[p].v/60;p+=2;
+          if(pk()==='n'&&t[p+1]&&t[p+1].k==='°'){v+=Math.sign(v||1)*t[p].v/3600;p+=2}}}
+      else return v}};
+  const primary=()=>{const tk=t[p];if(!tk)throw 'syn';
+    if(tk.k==='n'){p++;return tk.v}
+    if(tk.k==='var'){p++;return tk.v==='M'?P.mem:P.v[tk.v]}
+    if(tk.k==='('){p++;const v=expr();if(pk()===')')p++;return v}
+    if(tk.k==='id'){p++;const n=tk.v;
+      if(F[n]){eat('(');const a=[expr()];while(pk()===','){p++;a.push(expr())}if(pk()===')')p++;if(a.length!==F[n].length)throw 'syn';return F[n](...a)}
+      if(n==='pi')return Math.PI;if(n==='e')return Math.E;if(n==='ans')return P.ans;if(n==='ran')return Math.round(Math.random()*1000)/1000;
+    }
+    throw 'syn'};
+  if(!t.length)throw 'syn';
+  const v=expr();if(p<t.length)throw 'syn';return v;
+}
+
+/* ---------- 표시 형식 ---------- */
+const sup=(m,e)=>`${m}<span>×10</span><sup>${e}</sup>`;
+function sci(v,d=10){let [m,e]=v.toExponential(d-1).split('e');m=m.replace(/\.?0+$/,'');return sup(m,+e)}
+function fmtN(v){
+  if(P.fmt==='SCI'&&v!==0)return sci(v);
+  const a=Math.abs(v);
+  if(a!==0&&(a>=1e10||a<1e-9))return sci(v);
+  let s=String(parseFloat(v.toPrecision(10)));
+  if(s.includes('e'))return sci(v);
+  return s.includes('.')?s:s+'.';
+}
+function fmtEng(v,k){
+  if(v===0)return '0.';
+  let e=Math.floor(Math.log10(Math.abs(v))/3)*3-3*k;
+  return sup(String(parseFloat((v/10**e).toPrecision(10))),e);
+}
+function toFrac(x){
+  if(!isFinite(x)||Number.isInteger(x))return null;
+  const s=x<0?'-':'';x=Math.abs(x);let h1=1,h0=0,k1=0,k0=1,b=x;
+  for(let i=0;i<40;i++){const a=Math.floor(b);[h1,h0]=[a*h1+h0,h1];[k1,k0]=[a*k1+k0,k1];if(Math.abs(x-h1/k1)<1e-11*Math.max(1,x))break;b=1/(b-a);if(!isFinite(b))break}
+  if(k1>9999||Math.abs(x-h1/k1)>1e-10*Math.max(1,x))return null;
+  return `${s}${h1}/${k1}`;
+}
+function toDMS(x){
+  const s=x<0?'-':'';x=Math.abs(x);let d=Math.floor(x),m=Math.floor((x-d)*60),sec=Math.round(((x-d)*60-m)*60*100)/100;
+  if(sec>=60){sec-=60;m++}if(m>=60){m-=60;d++}
+  return `${s}${d}°${m}'${sec}"`;
+}
+
+/* ---------- 상태 기계 ---------- */
+const st={tok:[],cur:0,ph:'edit',shift:false,alpha:false,hyp:false,sto:false,rcl:false,menu:null,val:0,view:'n',engK:0,msg:'',l1:'',hi:-1};
+const codeOf=tk=>tk.map(x=>x.c).join('');
+function render(){
+  const l1=$('l1'),l2=$('l2');
+  if(st.ph==='menu'){
+    l1.textContent=st.menu==='mode'?'1:Deg 2:Rad 3:Gra':'1:Mem 2:Var 3:All';
+    l2.className='l2 msg';l2.textContent=st.menu==='mode'?'4:Norm 5:Sci':'Clear?';
+  }else{
+    if(st.l1){l1.textContent=st.l1}
+    else{
+      const show=st.ph==='edit'||st.ph==='error';
+      l1.innerHTML=st.tok.map((x,i)=>(show&&i===st.cur?'<span class="cur"></span>':'')+x.d.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join('')+(show&&st.cur===st.tok.length?'<span class="cur"></span>':'');
+      const c=l1.querySelector('.cur');
+      if(c){const x=c.offsetLeft;if(x>l1.scrollLeft+l1.clientWidth-14)l1.scrollLeft=x-l1.clientWidth+20;else if(x<l1.scrollLeft+6)l1.scrollLeft=Math.max(0,x-20)}else l1.scrollLeft=0;
+    }
+    if(st.ph==='error'){l2.className='l2 msg';l2.textContent=st.msg}
+    else{
+      l2.className='l2';const v=st.val;let h;
+      if(st.view==='f')h=toFrac(v)??fmtN(v);
+      else if(st.view==='dms')h=toDMS(v);
+      else if(st.view==='eng')h=fmtEng(v,st.engK);
+      else h=fmtN(v);
+      l2.innerHTML=h;
+    }
+  }
+  const on=(id,b)=>$(id).classList.toggle('on',!!b);
+  on('iS',st.shift);on('iA',st.alpha);on('iM',P.mem!==0);on('iSto',st.sto);on('iRcl',st.rcl);on('iHyp',st.hyp);
+  $('iAng').textContent=P.ang;on('iAng',true);on('iFmt',P.fmt==='SCI');
+  on('iUp',st.hi<P.hist.length-1&&P.hist.length);on('iDn',st.hi>0);
+  document.querySelector('[data-k=shift]').classList.toggle('on',st.shift);
+  document.querySelector('[data-k=alpha]').classList.toggle('on',st.alpha);
+}
+function toEdit(){if(st.ph!=='edit'){st.ph='edit';st.l1=''}}
+function ins(name){
+  let n=name;if(st.hyp&&HYP[n]){n=HYP[n];st.hyp=false}
+  const tk=TK[n]||{d:n,c:` ${n} `};
+  if(st.ph==='result'){st.tok=OPSTART.includes(n)?[TK.ans]:[];st.cur=st.tok.length;st.hi=-1}
+  toEdit();st.tok.splice(st.cur,0,tk);st.cur++;
+}
+function equals(){
+  if(!st.tok.length)return false;
+  let v;try{v=parse(codeOf(st.tok))}catch(e){st.ph='error';st.msg='Syntax ERROR';return false}
+  if(!isFinite(v)){st.ph='error';st.msg='Math ERROR';return false}
+  P.ans=v;st.val=v;st.view='n';st.engK=0;st.ph='result';st.l1='';
+  P.hist.unshift({t:st.tok.map(x=>[x.d,x.c]),v});P.hist=P.hist.slice(0,40);st.hi=0;
+  save();renderHist();return true;
+}
+function showHist(i){const h=P.hist[i];if(!h)return;st.hi=i;st.tok=h.t.map(([d,c])=>({d,c}));st.cur=st.tok.length;st.val=h.v;st.view='n';st.ph='result';st.l1=''}
+const LET={sqrt:'A',sq:'B',pow:'C',log:'D',ln:'E',hyp:'F',neg:'X',lp:'Y',mplus:'M'};
+const ACT={
+  del:()=>{if(st.ph!=='edit'){toEdit();st.cur=st.tok.length;return}if(st.cur>0){st.tok.splice(st.cur-1,1);st.cur--}},
+  ac:()=>{st.tok=[];st.cur=0;st.ph='edit';st.l1='';st.val=0;st.view='n';st.hyp=st.sto=st.rcl=false;st.hi=-1},
+  left:()=>{if(st.ph==='result'){toEdit();st.cur=st.tok.length}else if(st.ph==='error'){toEdit()}else if(st.cur>0)st.cur--},
+  right:()=>{if(st.ph==='result'){toEdit();st.cur=0}else if(st.ph==='error'){toEdit()}else if(st.cur<st.tok.length)st.cur++},
+  up:()=>{if(P.hist.length)showHist(Math.min(st.hi+1,P.hist.length-1))},
+  down:()=>{if(st.hi>0)showHist(st.hi-1)},
+  eq:()=>{equals()},
+  mode:()=>{st.ph='menu';st.menu='mode'},
+  clr:()=>{st.ph='menu';st.menu='clr'},
+  hyp:()=>{st.hyp=!st.hyp},
+  rcl:()=>{st.rcl=true},
+  sto:()=>{st.sto=true},
+  sd:()=>{if(st.ph==='result')st.view=st.view==='f'?'n':'f'},
+  dmsk:()=>{if(st.ph==='result')st.view=st.view==='dms'?'n':'dms';else ins('dms')},
+  dmsback:()=>{if(st.ph==='result')st.view='n'},
+  eng:()=>{if(st.ph==='result'){if(st.view==='eng')st.engK++;else{st.view='eng';st.engK=0}}},
+  engb:()=>{if(st.ph==='result'){if(st.view==='eng')st.engK--;else{st.view='eng';st.engK=-1}}},
+  mplus:()=>{if(st.ph==='edit'&&st.tok.length&&!equals())return;if(st.ph==='result'||st.ph==='edit'){P.mem+=st.ph==='result'?st.val:P.ans;save()}},
+  mminus:()=>{if(st.ph==='edit'&&st.tok.length&&!equals())return;if(st.ph==='result'||st.ph==='edit'){P.mem-=st.ph==='result'?st.val:P.ans;save()}}
+};
+function menuPick(d){
+  if(st.menu==='mode'){if(d==='1')P.ang='D';else if(d==='2')P.ang='R';else if(d==='3')P.ang='G';else if(d==='4')P.fmt='NORM';else if(d==='5')P.fmt='SCI';else return}
+  else{if(d==='1')P.mem=0;else if(d==='2')Object.keys(P.v).forEach(k=>P.v[k]=0);else if(d==='3'){P.mem=0;Object.keys(P.v).forEach(k=>P.v[k]=0);P.ang='D';P.fmt='NORM';P.ans=0}else return}
+  save();st.ph=st.tok.length?'edit':'edit';st.menu=null;st.l1='';
+}
+
+/* ---------- 키 정의 ---------- */
+// [id, 표시, 기본동작, SHIFT라벨, SHIFT동작, ALPHA글자, 클래스]
+const TOP=[
+ ['shift','SHIFT',null,'','', '', 'sh'],['alpha','ALPHA',null,'','','','al'],
+ ['left','◀','@left','','','','ar'],['right','▶','@right','','','','ar'],['up','▲','@up','','','','ar'],['down','▼','@down','','','','ar'],
+ ['mode','MODE','@mode','CLR','@clr'],['rcl','RCL','@rcl','STO','@sto'],['inv','x⁻¹','inv','x!','fact'],['ncr','nCr','ncr','nPr','npr'],['sd','S⇔D','@sd','%','pct'],['eng','ENG','@eng','←ENG','@engb'],
+ ['sqrt','√','sqrt','³√','cbrt','A'],['sq','x²','sq','x³','cube','B'],['pow','^','pow','ˣ√','xrt','C'],['log','log','log','10ˣ','tenx','D'],['ln','ln','ln','eˣ','ex','E'],['hyp','hyp','@hyp','','','F'],
+ ['neg','(−)','neg','Abs','abs','X'],['sin','sin','sin','sin⁻¹','asin'],['cos','cos','cos','cos⁻¹','acos'],['tan','tan','tan','tan⁻¹','atan'],['lp','(','lp','','','Y'],['rp',')','rp'],
+ ['comma',',','comma','mod','mod'],['dmsk','°\'"','@dmsk','←°\'"','@dmsback'],['pi','π','pi','e','e'],['logab','logₐ','logab'],['ran','Ran#','ran','RanInt','ranint'],['mplus','M+','@mplus','M−','@mminus','M']
+];
+const NUM=[
+ ['d7','7','d7'],['d8','8','d8'],['d9','9','d9'],['del','DEL','@del','','','','rd sm'],['ac','AC','@ac','','','','rd sm'],
+ ['d4','4','d4'],['d5','5','d5'],['d6','6','d6'],['mul','×','mul','','','','op'],['div','÷','div','','','','op'],
+ ['d1','1','d1'],['d2','2','d2'],['d3','3','d3'],['add','+','add','','','','op'],['sub','−','sub','','','','op'],
+ ['d0','0','d0'],['dot','·','dot'],['exp','EXP','exp','','','','sm'],['ans','Ans','ans','','','','sm'],['eq','=','@eq','','','','eq']
+];
+const KD={};[...TOP,...NUM].forEach(k=>KD[k[0]]=k);
+const cell=([id,l,,s,,a,c=''])=>`<div class="cell"><div class="lab"><span class="s">${s||''}</span><span class="a">${a||''}</span></div><button class="k ${c}" data-k="${id}" aria-label="${l}${s?' / SHIFT '+s:''}">${l}</button></div>`;
+$('top').innerHTML=TOP.map(cell).join('');
+$('num').innerHTML=NUM.map(cell).join('');
+
+function press(id){
+  const k=KD[id];if(!k)return;
+  if(id==='shift'){st.shift=!st.shift;st.alpha=false;return render()}
+  if(id==='alpha'){st.alpha=!st.alpha;st.shift=false;return render()}
+  if(st.ph==='menu'){if(/^d[0-9]$/.test(id))menuPick(id[1]);else if(id==='ac'){st.ph='edit';st.menu=null}return render()}
+  const letter=LET[id]||null;
+  if(st.sto||st.rcl){
+    if(letter&&letter!=='M'||letter==='M'&&st.rcl){
+      if(st.sto){const v=st.ph==='result'?st.val:P.ans;if(letter!=='M')P.v[letter]=v;save();st.l1=`Ans→${letter}`;st.val=v}
+      else{st.l1=`${letter}=`;st.val=letter==='M'?P.mem:P.v[letter]}
+      st.ph='result';st.view='n';st.tok=[{d:letter,c:` ${letter} `}];st.cur=1;
+    }
+    st.sto=st.rcl=false;st.shift=false;return render();
+  }
+  if(st.alpha){st.alpha=false;if(letter)ins(letter==='M'?'M':letter);return render()}
+  const useShift=st.shift&&k[4];st.shift=false;
+  const act=useShift?k[4]:k[2];
+  if(act){if(act[0]==='@')ACT[act.slice(1)]();else ins(act)}
+  render();
+}
+let lastTouch=0;
+document.querySelector('.dev').addEventListener('pointerdown',e=>{const b=e.target.closest('.k');if(!b)return;e.preventDefault();press(b.dataset.k)});
+document.querySelector('.dev').addEventListener('click',e=>{const b=e.target.closest('.k');if(b&&e.detail===0)press(b.dataset.k)});
+
+const KB={'0':'d0','1':'d1','2':'d2','3':'d3','4':'d4','5':'d5','6':'d6','7':'d7','8':'d8','9':'d9','.':'dot','+':'add','-':'sub','*':'mul','/':'div','^':'pow','(':'lp',')':'rp',',':'comma','!':'_fact','%':'_pct',Enter:'eq','=':'eq',Backspace:'del',Delete:'del',Escape:'ac',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const m=KB[e.key];if(!m)return;e.preventDefault();
+  if(m[0]==='_'){if(st.ph!=='menu'){ins(m.slice(1));render()}return}
+  const b=document.querySelector(`[data-k="${m}"]`);if(b){b.classList.add('dn');setTimeout(()=>b.classList.remove('dn'),90)}
+  press(m);
+});
+
+/* ---------- 기록 패널 ---------- */
+function renderHist(){
+  const h=$('hist');
+  if(!P.hist.length){h.innerHTML='<li class="empty" style="cursor:default">아직 계산 기록이 없습니다.</li>';return}
+  h.innerHTML=P.hist.map((x,i)=>`<li data-i="${i}"><span class="e"></span><span class="v"></span></li>`).join('');
+  h.querySelectorAll('li').forEach((li,i)=>{li.querySelector('.e').textContent=P.hist[i].t.map(a=>a[0]).join('');li.querySelector('.v').innerHTML=fmtN(P.hist[i].v)});
+}
+$('hist').addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li){showHist(+li.dataset.i);render()}});
+$('clrH').onclick=()=>{P.hist=[];st.hi=-1;save();renderHist();render()};
+
+st.val=P.ans;renderHist();render();
+}
+</script>
+</body>
+</html>
